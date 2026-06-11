@@ -1,0 +1,611 @@
+#!/usr/bin/env bash
+# awesome-console — A registry of awesome console services
+# https://github.com/chubin/awesome-console-services
+#
+# Usage:
+#   awesome-console list [category]     List services (optionally filtered by category)
+#   awesome-console categories          List all categories
+#   awesome-console run <service>       Run a service by name
+#   awesome-console fzf                 Interactive selection with fzf
+#   awesome-console init <shell>        Generate shell completions (bash|zsh|fish)
+
+set -euo pipefail
+
+VERSION="1.0.0"
+SCRIPT_NAME="awesome-console"
+
+# ─── Registry ────────────────────────────────────────────────────────────────
+# Format: "CATEGORY|COMMAND|DESCRIPTION"
+# DESCRIPTION is the short display name / slug used with `run`
+
+REGISTRY=(
+  # ── IP Address — Inline ──────────────────────────────────────────────────────
+  "IP Address - Inline|curl l2.io/ip|ip-l2io"
+  "IP Address - Inline|curl https://echoip.de|ip-echoip"
+  "IP Address - Inline|curl ifconfig.me|ip-ifconfig-me"
+  "IP Address - Inline|curl ipecho.net/plain|ip-ipecho"
+  "IP Address - Inline|curl -L ident.me|ip-identme"
+  "IP Address - Inline|curl -L canihazip.com/s|ip-canihazip"
+  "IP Address - Inline|curl -L tnx.nl/ip|ip-tnxnl"
+  "IP Address - Inline|curl wgetip.com|ip-wgetip"
+  "IP Address - Inline|curl whatismyip.akamai.com|ip-akamai"
+  "IP Address - Inline|curl ip.tyk.nu|ip-tyknu"
+  "IP Address - Inline|curl bot.whatismyipaddress.com|ip-bot"
+  "IP Address - Inline|curl curlmyip.net|ip-curlmyip"
+  "IP Address - Inline|curl api.ipify.org|ip-ipify"
+  "IP Address - Inline|curl ipv4bot.whatismyipaddress.com|ip-ipv4bot"
+  "IP Address - Inline|curl ipcalf.com|ip-ipcalf"
+
+  # ── IP Address — New line ────────────────────────────────────────────────────
+  "IP Address - Newline|curl ipaddy.net|ip-ipaddy"
+  "IP Address - Newline|curl eth0.me|ip-eth0"
+  "IP Address - Newline|curl ipaddr.site|ip-ipaddr"
+  "IP Address - Newline|curl ifconfig.co|ip-ifconfig-co"
+  "IP Address - Newline|curl ifconfig.pro|ip-ifconfig-pro"
+  "IP Address - Newline|curl curlmyip.net|ip-curlmyip-nl"
+  "IP Address - Newline|curl ipinfo.io/ip|ip-ipinfo"
+  "IP Address - Newline|curl icanhazip.com|ip-icanhazip"
+  "IP Address - Newline|curl checkip.amazonaws.com|ip-aws"
+  "IP Address - Newline|curl smart-ip.net/myip|ip-smartip"
+  "IP Address - Newline|curl ip-api.com/line?fields=query|ip-ipapi-line"
+  "IP Address - Newline|curl ifconfig.io/ip|ip-ifconfig-io"
+  "IP Address - Newline|curl -s ip.liquidweb.com|ip-liquidweb"
+  "IP Address - Newline|curl ifconfig.es|ip-ifconfig-es"
+  "IP Address - Newline|curl ipaddress.sh|ip-ipaddress-sh"
+  "IP Address - Newline|curl 2ip.ru|ip-2ipru"
+
+  # ── IP Address — DNS ─────────────────────────────────────────────────────────
+  "IP Address - DNS|dig @1.1.1.1 whoami.cloudflare ch txt +short|dns-cloudflare-v4"
+  "IP Address - DNS|dig @2606:4700:4700::1111 whoami.cloudflare ch txt -6 +short|dns-cloudflare-v6"
+  "IP Address - DNS|dig @ns1.google.com o-o.myaddr.l.google.com TXT -6 +short|dns-google-v6"
+  "IP Address - DNS|dig @ns1.google.com o-o.myaddr.l.google.com TXT -4 +short|dns-google-v4"
+  "IP Address - DNS|dig resolver.dnscrypt.info TXT +short|dns-dnscrypt"
+  "IP Address - DNS|curl https://dnsjson.com/resolver.dnscrypt.info/TXT.json|dns-dnsjson"
+  "IP Address - DNS|curl -L https://edns.ip-api.com/json|dns-edns-ipapi"
+  "IP Address - DNS|curl 'api.hackertarget.com/zonetransfer/?q=zonetransfer.me'|dns-zonetransfer"
+
+  # ── IP Address — JSON ────────────────────────────────────────────────────────
+  "IP Address - JSON|curl httpbin.org/ip|ip-httpbin"
+  "IP Address - JSON|curl wtfismyip.com/json|ip-wtfismyip"
+  "IP Address - JSON|curl -L iphorse.com/json|ip-iphorse"
+  "IP Address - JSON|curl geoplugin.net/json.gp|ip-geoplugin"
+  "IP Address - JSON|curl https://ipapi.co/json|ip-ipapi-co"
+  "IP Address - JSON|curl -L jsonip.com|ip-jsonip"
+  "IP Address - JSON|curl gd.geobytes.com/GetCityDetails|ip-geobytes"
+  "IP Address - JSON|curl ip.jsontest.com|ip-jsontest"
+
+  # ── Geolocation ──────────────────────────────────────────────────────────────
+  "Geolocation|curl api.ip2location.io|geo-ip2location"
+  "Geolocation|curl ipinfo.io/8.8.8.8|geo-ipinfo"
+  "Geolocation|curl ip-api.com|geo-ipapi"
+  "Geolocation|curl ifconfig.co/country|geo-country"
+  "Geolocation|curl ifconfig.co/city|geo-city"
+  "Geolocation|curl ifconfig.co/country-iso|geo-country-iso"
+  "Geolocation|curl ifconfig.co/json|geo-json"
+  "Geolocation|curl ifconfig.es/geo|geo-es"
+  "Geolocation|curl ifconfig.es/json|geo-es-json"
+  "Geolocation|curl ifconfig.es/country|geo-es-country"
+  "Geolocation|curl ifconfig.es/code|geo-es-code"
+  "Geolocation|curl ifconfig.es/city|geo-es-city"
+  "Geolocation|curl ifconfig.es/latitude|geo-es-lat"
+  "Geolocation|curl ifconfig.es/longitude|geo-es-lon"
+
+  # ── Text Sharing ─────────────────────────────────────────────────────────────
+  "Text Sharing|echo 'Hello world!' | curl -F 'f:1=<-' ix.io|text-ixio"
+  "Text Sharing|echo 'Hello world!' | curl -F file=@- 0x0.st|text-0x0st"
+  "Text Sharing|echo 'Hello world!' | curl -F 'clbin=<-' https://clbin.com|text-clbin"
+  "Text Sharing|echo 'Hello world!' | nc termbin.com 9999|text-termbin"
+  "Text Sharing|echo 'Hello world!' | curl -F 'sprunge=<-' sprunge.us|text-sprunge"
+  "Text Sharing|echo 'Hello world!' | curl -H 'content-type: text/plain' -d @- https://textdb.dev/api/data/unique-id-for-my-text|text-textdb"
+  "Text Sharing|curl https://patchbay.pub/your-custom-path -d 'Hello world!'|text-patchbay-put"
+  "Text Sharing|curl -s https://patchbay.pub/your-custom-path|text-patchbay-get"
+
+  # ── URL Shortener ────────────────────────────────────────────────────────────
+  "URL Shortener|curl -s tinyurl.com/api-create.php?url=https://example.com|url-tinyurl"
+  "URL Shortener|curl -F shorten=https://example.com https://ttm.sh|url-ttmsh"
+  "URL Shortener|curl https://is.gd/create.php?format=simple&url=https://example.com|url-isgd"
+  "URL Shortener|curl -F shorten=https://example.com https://0x0.st|url-0x0st"
+  "URL Shortener|curl -F url=https://example.com https://shorta.link|url-shortalink"
+
+  # ── File Transfer ────────────────────────────────────────────────────────────
+  "File Transfer|curl --upload-file <file> transfer.sh/<filename>|file-transfersh"
+  "File Transfer|curl -F file=@<file> https://ttm.sh|file-ttmsh"
+  "File Transfer|curl https://patchbay.pub/your-path.exe --data-binary @<file>|file-patchbay"
+  "File Transfer|nc oshi.at 7777 < <file>|file-oshiat"
+  "File Transfer|curl https://oshi.at -F f=@<file>|file-oshiat-curl"
+  "File Transfer|curl -F file=@<file> https://0x0.st|file-0x0st"
+  "File Transfer|curl -F file=@<file> https://api.anonfile.com/upload|file-anonfile"
+  "File Transfer|curl -T <file> https://pixeldrain.com/api/file/|file-pixeldrain"
+
+  # ── Tools ────────────────────────────────────────────────────────────────────
+  "Tools|curl qrenco.de/STRING|qr-code"
+  "Tools|curl 'http://c.docverter.com/convert' -F from=html -F to=pdf -F 'input_files[]=@your-file.html' -o 'output.pdf'|doc-converter"
+  "Tools|curl -s 'https://decapi.me/youtube/latest_video?user=NPR'|youtube-latest"
+  "Tools|curl -s 'https://decapi.me/twitter/latest?name=NPR'|twitter-latest"
+  "Tools|curl -s 'https://decapi.me/twitch/uptime?channel=IGN'|twitch-uptime"
+  "Tools|curl -s 'https://httpbin.org/delay/4'|httpbin-delay"
+  "Tools|curl -s 'https://urlecho.appspot.com/echo?body=Hello+World'|urlecho"
+  "Tools|curl -s 'https://urlreq.appspot.com/req?method=GET&url=https://l2.io/ip'|urlreq-proxy"
+  "Tools|curl -s 'https://api.hackertarget.com/nmap/?q=93.184.216.34'|nmap-scan"
+  "Tools|curl -s 'https://api.hackertarget.com/pagelinks/?q=msn.com'|page-links"
+  "Tools|curl -s 'https://api.hackertarget.com/whois/?q=google.com'|whois-lookup"
+  "Tools|curl -s 'https://jsonplaceholder.typicode.com/users'|fake-api"
+  "Tools|ssh unix50@unix50.org|unix50"
+  "Tools|ssh new@sdf.org|sdf-shell"
+  "Tools|dig help @dns.toys|dns-toys"
+
+  # ── Cryptography ─────────────────────────────────────────────────────────────
+  "Cryptography|curl https://ja3er.com/search/535886c8d0a1b14f02298967bb990171|ssl-fingerprint"
+
+  # ── Monitoring ───────────────────────────────────────────────────────────────
+  "Monitoring|curl ping.gl|ping-gl"
+  "Monitoring|curl https://status.plaintext.sh/t|status-check"
+
+  # ── Weather ──────────────────────────────────────────────────────────────────
+  "Weather|curl wttr.in|weather-wttr"
+  "Weather|curl wttr.in/Berlin|weather-wttr-city"
+  "Weather|finger oslo@graph.no|weather-graphno"
+  "Weather|nc rainmaker.wunderground.com 3000|weather-wunderground"
+  "Weather|curl https://tgftp.nws.noaa.gov/data/observations/metar/stations/KAAO.TXT|weather-metar"
+
+  # ── News ─────────────────────────────────────────────────────────────────────
+  "News|curl getnews.tech/world+cup|news-getnews"
+  "News|curl hkkr.in|news-hackernews"
+  "News|curl rate.sx|news-ratesx"
+  "News|gopher://gopher.leveck.us:70|news-gopher-leveck"
+  "News|gopher://gopherddit.com:70|news-gopherddit"
+  "News|ssh teletekst.nl|news-teletekst"
+  "News|ssh redditbox.us|news-redditbox"
+  "News|gopher://hngopher.com:70|news-hngopher"
+  "News|curl wrk.ist|news-wrkist"
+
+  # ── Information Boards ───────────────────────────────────────────────────────
+  "Information Boards|curl http://frcl.de/gulasch|info-gulasch"
+  "Information Boards|gopher://gopherpedia.com:70|info-gopherpedia"
+
+  # ── COVID-19 ─────────────────────────────────────────────────────────────────
+  "COVID-19|curl https://corona-stats.online|covid-corona-stats"
+  "COVID-19|curl -L covid19.trackercli.com|covid-trackercli"
+  "COVID-19|curl snf-878293.vm.okeanos.grnet.gr|covid-grnet"
+
+  # ── Map ──────────────────────────────────────────────────────────────────────
+  "Map|telnet mapscii.me|map-mapscii"
+
+  # ── Money ────────────────────────────────────────────────────────────────────
+  "Money|curl rate.sx|money-ratesx"
+  "Money|curl crrcy.sh|money-crrcy"
+  "Money|curl moneroj.org|money-moneroj"
+  "Money|curl cmc.rjldev.com|money-cmc"
+  "Money|nc ticker.bitcointicker.co 10080|money-btc-ticker"
+  "Money|curl https://stonks.icu/amd/msft|money-stonks"
+  "Money|curl terminal-stocks.shashi.dev/:ticker|money-stocks"
+  "Money|ssh cointop.sh|money-cointop"
+
+  # ── Documentation ────────────────────────────────────────────────────────────
+  "Documentation|curl cheat.sh/|doc-cheatsh"
+  "Documentation|curl 'https://api.hackertarget.com/subnetcalc/?q=192.168.1.0/24'|doc-subnetcalc"
+  "Documentation|gopher://telcodata.us:70|doc-telcodata"
+  "Documentation|gopher://gopher.floodgap.com/1/world|doc-floodgap"
+
+  # ── Dictionaries ─────────────────────────────────────────────────────────────
+  "Dictionaries|curl 'dict.org/d:command line'|dict-dictorg"
+
+  # ── Generators ───────────────────────────────────────────────────────────────
+  "Generators|curl -sk whatthecommit.com/index.txt|gen-commit-msg"
+  "Generators|curl 'https://www.random.org/integers/?num=1&min=1&max=100&col=1&base=10&format=plain&rnd=new'|gen-random"
+  "Generators|curl -H 'Accept: text/plain' https://foaas.com/cool/:from|gen-foaas"
+  "Generators|curl pseudorandom.name|gen-name"
+  "Generators|curl -s https://uinames.com/api/?region=france\\&amount=25|gen-uinames"
+  "Generators|curl https://icanhazdadjoke.com|gen-dadjoke"
+  "Generators|curl givemeguid.com|gen-guid"
+  "Generators|nc towel.blinkenlights.nl 666|gen-excuses"
+  "Generators|curl -s 'https://api-inference.huggingface.co/models/distilgpt2' --data-raw '\"what is the meaning of life?\"'|gen-gpt2"
+
+  # ── E-Commerce ───────────────────────────────────────────────────────────────
+  "E-Commerce|ssh stickr.shop|shop-stickr"
+  "E-Commerce|ssh terminal.shop|shop-terminal"
+
+  # ── Entertainment ────────────────────────────────────────────────────────────
+  "Entertainment|ssh -o StrictHostKeyChecking=no watch.ascii.theater|ent-ascii-theater"
+  "Entertainment|curl https://asciitv.fr|ent-asciitv"
+  "Entertainment|nc towel.blinkenlights.nl 23|ent-starwars-nc"
+  "Entertainment|ssh movie.gabe565.com|ent-starwars-ssh"
+  "Entertainment|ssh chat.shazow.net|ent-ssh-chat"
+  "Entertainment|ssh chat@ascii.town|ent-ascii-chat"
+  "Entertainment|curl parrot.live|ent-parrot"
+  "Entertainment|curl byemck.atulr.com|ent-byemck"
+  "Entertainment|nc rya.nc 1987|ent-rickroll"
+  "Entertainment|curl node-web-console.glitch.me|ent-emoji-race"
+  "Entertainment|curl ascii.live/forrest|ent-forrest"
+  "Entertainment|curl ascii.live/nyan|ent-nyan"
+  "Entertainment|curl https://poptart.spinda.net|ent-nyan-color"
+  "Entertainment|gopher://fld.gp:70|ent-gopher-fld"
+  "Entertainment|gopher://mozz.us:70|ent-gopher-mozz"
+  "Entertainment|gopher://port70.net/1board/b|ent-gopher-4chan"
+  "Entertainment|ssh torus@ascii.town|ent-torus"
+  "Entertainment|telnet 1984.ws 23|ent-bbs"
+  "Entertainment|ssh vtm@netxs.online|ent-vtm"
+  "Entertainment|curl gif.xyzzy.run|ent-gif"
+  "Entertainment|curl -sL https://raw.githubusercontent.com/gsobell/duckpond/home/duckpond.sh | bash|ent-duckpond"
+  "Entertainment|cat mario.nes | nc play-nes.org 4444|ent-nes"
+  "Entertainment|finger @happynetbox.com|ent-happynetbox"
+
+  # ── Games ────────────────────────────────────────────────────────────────────
+  "Games|ssh sshtron.zachlatta.com|game-snake"
+  "Games|ssh netris.rocketnine.space|game-tetris"
+  "Games|ssh play@ascii.town|game-ascii-2048"
+  "Games|ssh gameroom@bitreich.org|game-bitreich"
+  "Games|ssh play@anonymine-demo.oskog97.com -p 2222|game-minesweeper"
+  "Games|ssh twenex@sdf.org|game-sdf-games"
+  "Games|ssh intricacy@sshgames.thegonz.net|game-puzzle"
+  "Games|ssh simulchess@sshgames.thegonz.net|game-chess"
+  "Games|ssh pacman:pacman@antimirov.net|game-pacman"
+  "Games|ssh lagrogue@sshgames.thegonz.net|game-rogue"
+  "Games|ssh ckhet@sshgames.thegonz.net|game-khet"
+  "Games|ssh slashem@slashem.me|game-slashem"
+  "Games|ssh rodney@rlgallery.org|game-rogue-gallery"
+  "Games|ssh pong.brk.st|game-pong"
+  "Games|ssh tty.sdf.org|game-sdf-tty"
+  "Games|ssh -p 8080 -l magnetic magneticscrolls.net|game-magnetic"
+  "Games|nc aardmud.org 23|game-mud"
+  "Games|nc freechess.org 23|game-freechess"
+  "Games|nc igs.joyjoy.net 6969|game-go"
+  "Games|nc fibs.com 4321|game-backgammon"
+  "Games|telnet dungeon.name 20028|game-dungeon"
+  "Games|telnet milek7.gq|game-milek7"
+  "Games|telnet mtrek.com 1701|game-startrek"
+  "Games|telnet decwars.com 1701|game-decwars"
+  "Games|telnet telehack.com|game-telehack"
+  "Games|telnet multizork.icculus.org|game-zork"
+
+  # ── Scripts ──────────────────────────────────────────────────────────────────
+  "Scripts|curl -s https://raw.githubusercontent.com/sivel/speedtest-cli/master/speedtest.py | python -|script-speedtest"
+  "Scripts|curl -sL https://raw.githubusercontent.com/dylanaraps/neofetch/master/neofetch | bash|script-neofetch"
+  "Scripts|curl -sL https://raw.githubusercontent.com/keroserene/rickrollrc/master/roll.sh | bash|script-rickroll"
+)
+
+# ─── Colors ──────────────────────────────────────────────────────────────────
+
+if [[ -t 1 ]]; then
+  RED=$'\033[0;31m'
+  GREEN=$'\033[0;32m'
+  YELLOW=$'\033[0;33m'
+  BLUE=$'\033[0;34m'
+  MAGENTA=$'\033[0;35m'
+  CYAN=$'\033[0;36m'
+  BOLD=$'\033[1m'
+  DIM=$'\033[2m'
+  RESET=$'\033[0m'
+else
+  RED='' GREEN='' YELLOW='' BLUE='' MAGENTA='' CYAN='' BOLD='' DIM='' RESET=''
+fi
+
+# ─── Helpers ─────────────────────────────────────────────────────────────────
+
+die() {
+  printf "${RED}error${RESET}: %s\n" "$1" >&2
+  exit 1
+}
+
+# ─── Core Functions ──────────────────────────────────────────────────────────
+
+get_categories() {
+  local seen=()
+  for entry in "${REGISTRY[@]}"; do
+    local cat="${entry%%|*}"
+    local found=0
+    for s in "${seen[@]+"${seen[@]}"}"; do
+      [[ "$s" == "$cat" ]] && found=1 && break
+    done
+    if [[ $found -eq 0 ]]; then
+      seen+=("$cat")
+      echo "$cat"
+    fi
+  done
+}
+
+get_category_slugs() {
+  get_categories | sed 's/[^a-zA-Z0-9_-]/-/g; s/--*/-/g; s/^-//; s/-$//' | tr '[:upper:]' '[:lower:]'
+}
+
+category_from_slug() {
+  local slug="$1"
+  get_categories | while IFS= read -r cat; do
+    local cat_slug
+    cat_slug=$(echo "$cat" | sed 's/[^a-zA-Z0-9_-]/-/g; s/--*/-/g; s/^-//; s/-$//' | tr '[:upper:]' '[:lower:]')
+    if [[ "$cat_slug" == "$slug" ]]; then
+      echo "$cat"
+      return 0
+    fi
+  done
+}
+
+cmd_categories() {
+  printf "${BOLD}${CYAN}Categories${RESET}\n\n"
+  while IFS= read -r cat; do
+    local count=0
+    for entry in "${REGISTRY[@]}"; do
+      if [[ "${entry%%|*}" == "$cat" ]]; then
+        count=$((count + 1))
+      fi
+    done
+    local slug
+    slug=$(echo "$cat" | sed 's/[^a-zA-Z0-9_-]/-/g; s/--*/-/g; s/^-//; s/-$//' | tr '[:upper:]' '[:lower:]')
+    printf "  ${YELLOW}%-40s${RESET} ${DIM}(%d services)${RESET}  ${DIM}slug: %s${RESET}\n" "$cat" "$count" "$slug"
+  done < <(get_categories)
+}
+
+cmd_list() {
+  local filter="${1:-}"
+  local category=""
+
+  if [[ -n "$filter" ]]; then
+    category=$(category_from_slug "$filter")
+    [[ -z "$category" ]] && die "Unknown category '$filter'. Run '$SCRIPT_NAME categories' to see available categories."
+  fi
+
+  local last_cat=""
+  for entry in "${REGISTRY[@]}"; do
+    IFS='|' read -r cat cmd desc <<< "$entry"
+
+    if [[ -n "$category" && "$cat" != "$category" ]]; then
+      continue
+    fi
+
+    if [[ -z "$category" && "$cat" != "$last_cat" ]]; then
+      printf "\n${BOLD}${CYAN}%s${RESET}\n" "$cat"
+      last_cat="$cat"
+    fi
+
+    printf "  ${GREEN}%-35s${RESET} ${DIM}%s${RESET}\n" "$desc" "$cmd"
+  done
+  echo
+}
+
+cmd_run() {
+  local name="$1"
+  local found=0
+
+  for entry in "${REGISTRY[@]}"; do
+    IFS='|' read -r cat cmd desc <<< "$entry"
+    if [[ "$desc" == "$name" ]]; then
+      found=1
+      printf "${DIM}Running: ${RESET}${BOLD}%s${RESET}\n" "$cmd"
+      printf "${DIM}Category: %s${RESET}\n\n" "$cat"
+      eval "$cmd"
+      return $?
+    fi
+  done
+
+  if [[ $found -eq 0 ]]; then
+    die "Unknown service '$name'. Run '$SCRIPT_NAME list' to see available services."
+  fi
+}
+
+cmd_fzf() {
+  if ! command -v fzf &>/dev/null; then
+    die "fzf is not installed. Install it from https://github.com/junegunn/fzf"
+  fi
+
+  local lines=()
+  for entry in "${REGISTRY[@]}"; do
+    IFS='|' read -r cat cmd desc <<< "$entry"
+    lines+=("${cat}"$'\t'"${desc}"$'\t'"${cmd}")
+  done
+
+  local selected
+  selected=$(printf '%s\n' "${lines[@]}" | fzf \
+    --height=80% \
+    --reverse \
+    --border \
+    --delimiter=$'\t' \
+    --with-nth=1,2,3 \
+    --header="awesome-console — select a service to run" \
+    --preview-window=right:50% \
+    --preview='printf "%s\n" {3..}' \
+    --color='hl:yellow,hl+:bold:yellow' \
+    --prompt="search> ")
+
+  if [[ -z "$selected" ]]; then
+    return 0
+  fi
+
+  local cat desc cmd
+  IFS=$'\t' read -r cat desc cmd <<< "$selected"
+
+  printf "\n${DIM}Category: %s${RESET}\n" "$cat"
+  printf "${DIM}Service:  %s${RESET}\n" "$desc"
+  printf "${DIM}Command:  ${RESET}${BOLD}%s${RESET}\n\n" "$cmd"
+  eval "$cmd"
+}
+
+# ─── Shell Completions ───────────────────────────────────────────────────────
+
+_completions_bash() {
+  cat <<'BASH_COMPLETION'
+# awesome-console bash completion
+_awesome_console() {
+  local cur prev commands categories
+  COMPREPLY=()
+  cur="${COMP_WORDS[COMP_CWORD]}"
+  prev="${COMP_WORDS[COMP_CWORD-1]}"
+  commands="list categories run fzf init help"
+
+  if [[ $COMP_CWORD -eq 1 ]]; then
+    COMPREPLY=( $(compgen -W "$commands" -- "$cur") )
+    return 0
+  fi
+
+  case "$prev" in
+    init)
+      COMPREPLY=( $(compgen -W "bash zsh fish" -- "$cur") )
+      return 0
+      ;;
+    list)
+      local slugs=""
+      COMPREPLY=( $(compgen -W "$slugs" -- "$cur") )
+      return 0
+      ;;
+    run)
+      local services=""
+      for entry in "${REGISTRY[@]}"; do
+        services+=" ${entry##*|}"
+      done
+      COMPREPLY=( $(compgen -W "$services" -- "$cur") )
+      return 0
+      ;;
+  esac
+}
+complete -F _awesome_console awesome-console
+BASH_COMPLETION
+}
+
+_completions_zsh() {
+  cat <<'ZSH_COMPLETION'
+#compdef awesome-console
+
+_awesome_console() {
+  local -a commands services categories
+
+  commands=(
+    'list:List services (optionally filtered by category)'
+    'categories:List all categories'
+    'run:Run a service by name'
+    'fzf:Interactive selection with fzf'
+    'init:Generate shell completions'
+    'help:Show help'
+  )
+
+  _arguments \
+    '1: :->cmd' \
+    '2: :->args' && return 0
+
+  case $state in
+    cmd)
+      _describe 'command' commands
+      ;;
+    args)
+      case $words[2] in
+        init)
+          _values 'shell' bash zsh fish
+          ;;
+        list)
+          # Category slugs would be generated dynamically
+          ;;
+        run)
+          # Service names would be generated dynamically
+          ;;
+      esac
+      ;;
+  esac
+}
+
+_awesome_console "$@"
+ZSH_COMPLETION
+}
+
+_completions_fish() {
+  cat <<'FISH_COMPLETION'
+# awesome-console fish completion
+
+# Disable file completions by default
+complete -c awesome-console -f
+
+# Subcommands
+complete -c awesome-console -n '__fish_use_subcommand' -a 'list' -d 'List services (optionally filtered by category)'
+complete -c awesome-console -n '__fish_use_subcommand' -a 'categories' -d 'List all categories'
+complete -c awesome-console -n '__fish_use_subcommand' -a 'run' -d 'Run a service by name'
+complete -c awesome-console -n '__fish_use_subcommand' -a 'fzf' -d 'Interactive selection with fzf'
+complete -c awesome-console -n '__fish_use_subcommand' -a 'init' -d 'Generate shell completions'
+complete -c awesome-console -n '__fish_use_subcommand' -a 'help' -d 'Show help'
+
+# Init subcommand: shell argument
+complete -c awesome-console -n '__fish_seen_subcommand_from init' -a 'bash zsh fish' -d 'Shell type'
+FISH_COMPLETION
+}
+
+cmd_init() {
+  local shell="${1:-}"
+  [[ -z "$shell" ]] && die "Usage: $SCRIPT_NAME init <bash|zsh|fish>"
+
+  case "$shell" in
+    bash)
+      _completions_bash
+      printf "\n${DIM}# Add to ~/.bashrc:${RESET}\n" >&2
+      printf "${DIM}#   source <(awesome-console init bash)${RESET}\n" >&2
+      printf "${DIM}# Or:${RESET}\n" >&2
+      printf "${DIM}#   awesome-console init bash >> ~/.bashrc${RESET}\n" >&2
+      ;;
+    zsh)
+      _completions_zsh
+      printf "\n${DIM}# Add to ~/.zshrc:${RESET}\n" >&2
+      printf "${DIM}#   source <(awesome-console init zsh)${RESET}\n" >&2
+      printf "${DIM}# Or save to a file in \$fpath:${RESET}\n" >&2
+      printf "${DIM}#   awesome-console init zsh > ~/.zsh/completions/_awesome-console${RESET}\n" >&2
+      ;;
+    fish)
+      _completions_fish
+      printf "\n${DIM}# Save to fish completions:${RESET}\n" >&2
+      printf "${DIM}#   awesome-console init fish > ~/.config/fish/completions/awesome-console.fish${RESET}\n" >&2
+      ;;
+    *)
+      die "Unsupported shell '$shell'. Use: bash, zsh, or fish"
+      ;;
+  esac
+}
+
+cmd_help() {
+  cat <<EOF
+${BOLD}${CYAN}awesome-console${RESET} ${DIM}v${VERSION}${RESET} — A registry of awesome console services
+
+${BOLD}USAGE${RESET}
+  $SCRIPT_NAME <command> [arguments]
+
+${BOLD}COMMANDS${RESET}
+  ${GREEN}list${RESET} [category]    List all services, or filter by category slug
+  ${GREEN}categories${RESET}         List all available categories
+  ${GREEN}run${RESET} <name>         Run a service by its slug name
+  ${GREEN}fzf${RESET}                Interactively select and run a service (requires fzf)
+  ${GREEN}init${RESET} <shell>       Generate shell completions (bash, zsh, fish)
+  ${GREEN}help${RESET}               Show this help message
+
+${BOLD}EXAMPLES${RESET}
+  $SCRIPT_NAME list                           List all services
+  $SCRIPT_NAME list weather                   List weather services only
+  $SCRIPT_NAME categories                     Show all categories
+  $SCRIPT_NAME run weather-wttr               Check the weather
+  $SCRIPT_NAME run ip-l2io                    Get your IP address
+  $SCRIPT_NAME fzf                            Pick a service interactively
+  $SCRIPT_NAME init bash                      Generate bash completions
+
+${BOLD}SETUP COMPLETIONS${RESET}
+  ${DIM}bash:${RESET}  source <($SCRIPT_NAME init bash)
+  ${DIM}zsh:${RESET}   source <($SCRIPT_NAME init zsh)
+  ${DIM}fish:${RESET}  $SCRIPT_NAME init fish > ~/.config/fish/completions/$SCRIPT_NAME.fish
+
+${BOLD}SOURCE${RESET}
+  Based on https://github.com/chubin/awesome-console-services
+EOF
+}
+
+# ─── Main ────────────────────────────────────────────────────────────────────
+
+main() {
+  local cmd="${1:-help}"
+  shift 2>/dev/null || true
+
+  case "$cmd" in
+    list)       cmd_list "$@" ;;
+    categories) cmd_categories "$@" ;;
+    run)        [[ $# -eq 0 ]] && die "Usage: $SCRIPT_NAME run <name>. Run '$SCRIPT_NAME list' to see services." ; cmd_run "$@" ;;
+    fzf)        cmd_fzf "$@" ;;
+    init)       cmd_init "$@" ;;
+    help|-h|--help) cmd_help ;;
+    -V|--version) echo "$VERSION" ;;
+    *)
+      die "Unknown command '$cmd'. Run '$SCRIPT_NAME help' for usage."
+      ;;
+  esac
+}
+
+main "$@"
